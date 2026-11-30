@@ -87,7 +87,7 @@ export default function LineChart({
       for (const sr of barSeries) for (const p of sr.pts) (p[1] >= 0 ? pos : neg).set(p[0], ((p[1] >= 0 ? pos : neg).get(p[0]) ?? 0) + p[1]);
       y1 = Math.max(0, ...pos.values()); y0 = Math.min(0, ...neg.values());
     }
-    if (bars) y0 = Math.min(0, y0);
+    if (bars) { y0 = Math.min(0, y0); y1 = Math.max(0, y1); }  // barras: el eje siempre incluye el cero (series todo negativas)
     if (bars && clip && !dual) {
       const vs = yAll.map((p) => p[1]).filter((v) => v > 0).sort((a, b) => a - b);
       const ref = vs.length >= 5 ? vs[Math.floor(vs.length * 0.85)] : 0;
@@ -194,7 +194,18 @@ export default function LineChart({
             ) : (
               <g key={s.name}>
                 {area && <path d={`M${X(ts(s.pts[0][0]))},${Y(ylo)}` + s.pts.map((p) => `L${X(ts(p[0])).toFixed(1)},${Y(p[1]).toFixed(1)}`).join("") + `L${X(ts(s.pts.at(-1)![0]))},${Y(ylo)}Z`} fill="var(--area)" />}
-                <path d={s.pts.map((p, i) => `${i ? "L" : "M"}${X(ts(p[0])).toFixed(1)},${Ys(s)(p[1]).toFixed(1)}`).join("")} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dash ? "5 4" : undefined} />
+                {(() => {
+                  // huecos sin datos (p. ej. PIB 2013–2018 no publicado): la línea se corta y el tramo faltante va punteado y tenue
+                  const st = s.pts.slice(1).map((p, i) => ts(p[0]) - ts(s.pts[i][0])).sort((a, b) => a - b);
+                  const med = st.length ? st[Math.floor(st.length / 2)] : 0;
+                  const isGap = (i: number) => i > 0 && med > 0 && ts(s.pts[i][0]) - ts(s.pts[i - 1][0]) > Math.max(med * 4, 10 * 864e5);
+                  const xy = (p: Point) => `${X(ts(p[0])).toFixed(1)},${Ys(s)(p[1]).toFixed(1)}`;
+                  const gaps = s.pts.map((_, i) => i).filter(isGap);
+                  return <>
+                    <path d={s.pts.map((p, i) => `${i && !isGap(i) ? "L" : "M"}${xy(p)}`).join("")} fill="none" stroke={s.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" strokeDasharray={s.dash ? "5 4" : undefined} />
+                    {gaps.length > 0 && <path d={gaps.map((i) => `M${xy(s.pts[i - 1])}L${xy(s.pts[i])}`).join("")} fill="none" stroke={s.color} strokeWidth={1.5} strokeDasharray="2 5" opacity={0.45} />}
+                  </>;
+                })()}
               </g>
             ))}
             {hp && !bars && (
