@@ -6,7 +6,7 @@
     "El Universal", "Últimas Noticias", "Tal Cual", "El Estímulo", "Caracas Chronicles", "Argus", "S&P Global", "OilPrice",
     "Energy Intelligence", "Upstream", "TradeWinds", "Lloyd's List", "Kpler", "Latinvex", "Americas Quarterly", "Semafor", "Axios",
     "CNBC", "Bitácora Económica", "Ecosistema", "El País", "BBC", "DW", "France 24", "Infobae", "La República", "Portafolio",
-    "Valora Analitik", "El Tiempo", "Expansión", "El Economista"
+    "Valora Analitik", "El Tiempo", "Expansión", "El Economista", "LaRepublica"
   ],
   "conocidas": [
     "EnergyNow", "Rigzone", "Offshore Technology", "Hart Energy", "World Oil", "Energy Voice", "Natural Gas Intelligence",
@@ -20,6 +20,7 @@
   "bloqueadas": [
     "NewzTodays", "inkl", "NewsCord", "Sandesh", "Kalkine", "Reddenoticias", "Flipr", "NewsBreak", "Head Topics", "Latest News Post",
     "MENAFN", "Devdiscourse", "Big News Network", "Emisora Costa", "Extra News", "Noticias De Bu", "Tenemos Noticias", "El Heraldo de San Luis Potosí",
-    "Breitbart", "Instagram", "Facebook", "TikTok", "YouTube", "X.com", "Threads"
+    "TIKR", "Simply Wall St", "Akron Beacon Journal", "azcentral", "Cincinnati Enquirer", "Des Moines Register",
+    "Progressive International", "Breitbart", "Instagram", "Facebook", "TikTok", "YouTube", "X.com", "Threads"
   ]
 }

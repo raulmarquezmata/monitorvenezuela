@@ -10,12 +10,13 @@ export function insight(pts: Point[], freq: string | null, pctUnit: boolean, lan
   if (!last || pts.length < 6) return null;
   const daily = freq === "D" || freq === "W";
   const per = daily ? "1M" : "PREV";
-  const ch = change(pts, per, pctUnit);
+  const neg = !pctUnit && pts.some((p) => p[1] <= 0);  // saldos y flujos que pasan por cero: diferencia, no %
+  const ch = change(pts, per, pctUnit || neg);
   const fmtD = (d: string) => new Intl.DateTimeFormat(es ? "es-VE" : "en-US", daily ? { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" } : { month: "short", year: "numeric", timeZone: "UTC" })
     .format(new Date(`${d}T12:00:00Z`)).replace(/\./g, "");
   const parts: string[] = [];
   if (ch != null && Math.abs(ch) >= (pctUnit ? 0.05 : 0.05)) {
-    const amt = pctUnit ? `${fmtN(Math.abs(ch), lang)} ${es ? "pp" : "pp"}` : `${fmtN(Math.abs(ch), lang)}%`;
+    const amt = pctUnit ? `${fmtN(Math.abs(ch), lang)} pp` : neg ? fmtN(Math.abs(ch), lang, Math.abs(ch) >= 100 ? 0 : 1) : `${fmtN(Math.abs(ch), lang)}%`;
     const when = daily ? (es ? "en el último mes" : "over the past month") : (es ? "frente al período anterior" : "versus the previous period");
     parts.push(es ? `${ch > 0 ? "Subió" : "Bajó"} ${amt} ${when}` : `${ch > 0 ? "Up" : "Down"} ${amt} ${when}`);
   } else if (ch != null) {

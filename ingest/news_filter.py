@@ -13,10 +13,11 @@ Pasos (en orden):
   4. Sin ancla y con otro país o un tema de Wall Street: si es de mercados va a «Mercados globales»; si no, fuera.
   5. Tema: económico (+2, +1 por cada término extra, máx. +4) o político permitido (+1). Ninguno → fuera.
   6. Deportes → fuera. Petrolera internacional + acuerdo/inversión (+2).
-     Restas: sucesos y crimen (−6), escándalos y corrupción (−6), salud o promoción de marcas (−5), temas sociales o educativos (−5), historias personales (−3), seguridad (−3), ruido (−4), tono (−3);
+     Restas: sucesos y crimen (−6), escándalos y corrupción (−6), salud o promoción de marcas (−5), temas sociales, educativos o de migración (−5),
+     espectáculos (−6), notas de rutina como «dólar hoy» o «quiénes cobran el bono» (−5), cumbres y comunicados pagados (−4), historias personales (−3), seguridad (−3), ruido (−4), tono (−3);
      las de sucesos, seguridad y ruido se reducen a −1 si el titular trae un tema económico fuerte.
   7. Calidad de la fuente: nivel 1 (+2), medio con RSS propio (+1), desconocido que llega por Google News (−1).
-  Umbral: 5 puntos. Sin un término del núcleo financiero (CORE) el tema no suma.
+  Umbral: 6 puntos. Sin un término del núcleo financiero (CORE) el tema no suma.
 """
 from __future__ import annotations
 
@@ -25,7 +26,7 @@ import pathlib
 import re
 
 QUALITY = pathlib.Path(__file__).resolve().parent.parent / "config" / "news_quality.json"
-UMBRAL = 5  # calidad antes que cantidad (antes 3)
+UMBRAL = 6  # calidad antes que cantidad (antes 5; antes 3)
 
 JUNK = re.compile(r"^(tema|temas|etiqueta|secci[oó]n|en vivo|minuto a minuto|galer[ií]a|fotos?|podcast|opini[oó]n|editorial)\s*[:|\-–]|"
                   r"^(econom[ií]a|pol[ií]tica|internacionales?|nacionales?|deportes|sucesos|mercados?|negocios)$|hor[oó]scopo", re.I)
@@ -37,6 +38,7 @@ ABROAD = re.compile(r"\b(argentin|milei|chile|chilen|per[uú]\b|peruan|ecuador|b
                     r"buenos aires|bogot[aá]|madrid|lima\b|ciudad de m[eé]xico|s[aã]o paulo|"
                     r"france|spain|germany|italy|united kingdom|britain|japan|russia|canada|europe|u\.s\.|united states|"
                     r"espa[nñ]ol(a|es)?|estadounidense|mexican[oa]s?|colombian[oa]s?|brasile[nñ][oa]s?|"
+                    r"spacex|tesla|elon musk|apple\b|microsoft|nvidia|amazon|openai|nueva york|new york|londres|"
                     r"naciones unidas|\bonu\b|\d+ pa[ií]ses|econom[ií]a mundial|aviaci[oó]n mundial)", re.I)
 # noticias de mercados internacionales (van a su pestaña si no nombran a Venezuela)
 GLOBAL_LEAD = re.compile(r"s&p\s?500|wall street|nasdaq|dow jones|goldman|jp\s?morgan|morgan stanley|\bfed\b|reserva federal|tesoro de ee|"
@@ -63,7 +65,7 @@ NOT_SHARES = re.compile(r"acciones (de|para|conjuntas|contra|coordinadas)\s+(seg
                         r"acciones (conjuntas|coordinadas|contra)", re.I)
 
 # deportes: fuera siempre («Venezuela se trajo el oro del Mundial de Béisbol» no es minería)
-SPORTS = re.compile(r"b[eé]isbol|f[uú]tbol|baloncesto|voleibol|softbol|atletismo|nataci[oó]n|boxeo|ciclismo|tenis\b|"
+SPORTS = re.compile(r"b[eé]isbol|\bmlb\b|\bnba\b|yankees|dodgers|\bmets\b|red sox|astros|agente libre|magallanes|leones del caracas|tiburones de la guaira|cardenales de lara|navegantes|caribes de anzo|tigres de aragua|bravos de margarita|f[uú]tbol|baloncesto|voleibol|softbol|atletismo|nataci[oó]n|boxeo|ciclismo|tenis\b|"
                     r"mundial (de|sub)|sub-?\d{2}\b|campe[oó]n|campeones|campeonato|medalla|medallista|podio|selecci[oó]n (nacional|venezolana|vinotinto)|"
                     r"juegos (ol[ií]mpicos|panamericanos|centroamericanos|bolivarianos|suramericanos)|vinotinto|pelotero|grandes ligas|\blvbp\b|"
                     r"se (trajo|llev[oó]|colg[oó]) (el|la) (oro|plata|bronce)|\b(oro|plata|bronce) (en|del|de la) (mundial|copa|torneo|juegos|campeonato)", re.I)
@@ -72,7 +74,7 @@ HEALTH_PR = re.compile(r"urol[oó]g|cl[ií]nica|hospital|centro m[eé]dico|tom[o
                        r"pediatr|cardiolog|oncolog|aniversario|celebra (sus|su)|nueva sede|inaugura (su|una nueva) (tienda|sucursal|sede)|"
                        r"promoci[oó]n (especial|navide)|descuentos? de hasta|\bsorteos?\b|\brifas?\b|feliz navidad|en esta navidad", re.I)
 # temas sociales y de educación (vocación docente, universidades, liceos): no son noticias para un inversionista
-SOCIAL = re.compile(r"docente|docencia|\bmaestr[oa]s\b|profesor(es|as)?\b|bachiller|educaci|educativ|universi|escuela|liceo|estudiant|"
+SOCIAL = re.compile(r"migraci|migrator|\boim\b|\boms\b|\bops\b|acnur|unicef|humanitari|retorno de (los )?venezolanos|vuelta a la patria|deportad|deportaci|repatriad|repatriaci|docente|docencia|\bmaestr[oa]s\b|profesor(es|as)?\b|bachiller|educaci|educativ|universi|escuela|liceo|estudiant|"
                     r"vocaci[oó]n|carrera (docente|universitaria)|matr[ií]cula escolar|deserci[oó]n escolar", re.I)
 # … salvo que sea una medida económica concreta (aumento salarial, bono, presupuesto, financiamiento)
 SOCIAL_ECON = re.compile(r"aumento salarial|ajuste salarial|ingreso m[ií]nimo|salario m[ií]nimo|\bbonos?\b|presupuesto|financiamiento|cr[eé]dito|inversi[oó]n", re.I)
@@ -90,12 +92,24 @@ CORE = re.compile(r"\bbcv\b|inflaci|\bpib\b|d[oó]lar|divisa|cambiari|tipo de ca
                   r"chevron|shell|repsol|\beni\b|maurel|opep|opec|refiner|miner|\boro\b|bonos?\b|deuda|acreedor|riesgo pa[ií]s|embi|"
                   r"sanci|licencia|ofac|export|import|arancel|inversi[oó]n|inversiones|inversionista|invertir|invierte|"
                   r"\bbanc(a|o|os|as)\b|banquer|captaci|cartera|empresari|cr[eé]dito|encaje|liquidez|reservas|bolsa|acciones|\bbvc\b|sunaval|casa de bolsa|papeles comerciales|"
-                  r"salario|ingreso m[ií]nimo|impuest|seniat|recaudaci|presupuesto|fiscal|\bfmi\b|\bimf\b|\bbid\b|\bcaf\b|"
+                  r"salari|ingreso m[ií]nimo|automotr|veh[ií]culos|mercado automotor|multinacional|ensambladora|impuest|seniat|recaudaci|presupuesto|fiscal|\bfmi\b|\bimf\b|\bbid\b|\bcaf\b|"
                   r"adquisi|adquier|fusi[oó]n|resultados|ganancia|utilidad|ventas|facturaci|producci[oó]n petrolera|megavatio|"
                   r"\boil\b|crude|barrel|sanction|license|invest|\bbank|\bbond|\bdebt|stock|acquisi|tariff|inflation|\bgdp\b", re.I)
 
 # términos de negocio que contienen palabras de la lista de ruido
 BUSINESS_OK = re.compile(r"pre-?concurso|concurso de acreedores|concurso p[uú]blico|licitaci[oó]n", re.I)
+
+# espectáculos, cultura y farándula: no son noticias para un inversionista
+SHOWBIZ = re.compile(r"james bond|pel[ií]cula|\bcine\b|netflix|\bactor(es)?\b|\bactriz\b|cantante|concierto|\bgira\b|festival de|\bmiss (venezuela|universe|universo|mundo|world)|reina de belleza|"
+                     r"far[aá]ndula|\b[aá]lbum\b|reggaet|salsa\b|telenovela|premios? (grammy|oscar|emmy)|grammy|oscar\b", re.I)
+# notas de rutina que se repiten a diario en varios medios (la web ya muestra el dato): dólar de hoy, precio del pasaporte…
+ROUTINE = re.compile(r"(precio|cotizaci[oó]n|valor) (oficial )?del (d[oó]lar|euro)( bcv| oficial)? (hoy|para (este|hoy))|d[oó]lar (bcv )?hoy|"
+                     r"(tasa|dólar) (bcv|oficial) (de )?hoy|as[ií] (cotiza|abre|cierra) el d[oó]lar|precio del pasaporte|"
+                     r"(cotizaci[oó]n|precio) del d[oó]lar .{0,30}(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo) \d|"
+                     r"qui[eé]nes (lo )?cobran|c[oó]mo cobrar|cu[aá]ndo pagan|fecha de pago|patria (paga|entrega|activa)|bono .{0,30}(patria|cobrar)|"
+                     r"horario (comercial|bancario|de atenci)", re.I)
+# cumbres, foros y comunicados de prensa pagados
+PROMO = re.compile(r"\bsummit\b|webinar|register now|press release|to examine how|cumbre empresarial|foro de inversi", re.I)
 
 _q: dict | None = None
 
@@ -169,7 +183,8 @@ def evaluate(title: str, summary: str | None, source: str | None, *, ve_outlet: 
         score += 2; why.append("petrolera internacional con acuerdo o inversión +2")
     for rx, pen, label, softens in ((CRIME, 6, "suceso o crimen", True), (PERSONAL, 3, "historia personal", False), (HEALTH_PR, 5, "salud o promoción", False),
                                      (SOCIAL, 5, "tema social o educativo", False), (SCANDAL, 6, "escándalo o corrupción", False),
-                                     (SECURITY, 3, "seguridad", True), (N.NOISE, 4, "ruido", True), (N.TONE, 3, "tono", False)):
+                                     (SHOWBIZ, 6, "espectáculos", False), (ROUTINE, 5, "nota de rutina", False), (PROMO, 4, "promoción o evento", False),
+                                     (SECURITY, 3, "seguridad", True), (N.NOISE, 4, "ruido", True), (N.TONE, 3, "tono", True)):
         if rx.search(t_noise if rx is N.NOISE else t):
             p = 1 if ((softens and (strong or (rx is SECURITY and (econ or pol)))) or (rx is SOCIAL and SOCIAL_ECON.search(t))) else pen
             score -= p; why.append(f"{label} −{p}")

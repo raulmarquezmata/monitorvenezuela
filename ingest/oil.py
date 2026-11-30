@@ -63,7 +63,7 @@ def run(backfill: bool = False):
         # Henry Hub: spot diario de la EIA (desde 1997). Se retiran los promedios mensuales viejos del Banco Mundial
         # desde 1997 para no mezclar frecuencias en la misma serie.
         try:
-            full_gas = backfill or have("henry_hub") < 2000
+            full_gas = backfill or not have("henry_hub", 2000)
             rows, off = [], 0
             while True:
                 j = fetch(f"{API}/natural-gas/pri/fut/data/", params={

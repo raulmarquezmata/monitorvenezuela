@@ -34,10 +34,13 @@ export function Stats({ points, periods, pctUnit, lang, extra, bps, invert = fal
   const loc = lang === "es" ? "es-VE" : "en-US";
   const nf = (v: number, d: number) => new Intl.NumberFormat(loc, { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
   // tasas del Tesoro: en puntos básicos, igual que la tabla de la curva
+  // series con ceros o negativos (saldos, flujos): la variación en % no tiene sentido (−218 vs −1 = «+21.700%»): se muestra la diferencia
+  const neg = !pctUnit && points.some((q) => q[1] <= 0);
+  const big = points.some((q) => Math.abs(q[1]) >= 100);
   const items = extra ?? periods.map((p) => {
-    const v = change(points, p, pctUnit);
+    const v = change(points, p, pctUnit || neg);
     return bps ? { label: PERIOD_LABEL[p][lang], value: v == null ? null : Math.round(v * 100), unit: lang === "es" ? " pb" : " bp", decimals: 0, signed: true }
-      : { label: PERIOD_LABEL[p][lang], value: v, unit: pctUnit ? " pp" : "%", decimals: pctUnit ? 1 : 2, signed: true };
+      : { label: PERIOD_LABEL[p][lang], value: v, unit: pctUnit ? " pp" : neg ? "" : "%", decimals: pctUnit ? 1 : neg ? (big ? 0 : 1) : 2, signed: true };
   });
   return (
     <div className="stats">

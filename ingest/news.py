@@ -173,8 +173,23 @@ GLOBAL_NOISE = re.compile(r"celebrit|royal|murder|shooting|killed|dies at|obitua
                           r"best credit card|mortgage rates today|savings rates today|cd rates|personal finance|how to|you should|ways to", re.I)
 
 
+# pestaña de mercados globales: solo lo que mueve el mercado en su conjunto (bancos centrales, tasas, datos macro, índices,
+# petróleo, oro, dólar, aranceles). Fuera resultados de empresas sueltas, recomendaciones de acciones y finanzas personales.
+GLOBAL_CORE = re.compile(r"\bfed\b|federal reserve|powell|fomc|rate (cut|hike)s?|interest rates?|treasur|yields?\b|inflation|\bcpi\b|\bpce\b|"
+                         r"jobs report|payrolls?|unemployment|\bgdp\b|recession|wall street|s&p|nasdaq|\bdow\b|stock market|global (markets|stocks)|"
+                         r"stocks? (rally|fall|slide|slump|jump|surge|tumble|close|end|open|futures)|\boil\b|crude|brent|\bwti\b|opec|\bgold\b|copper|"
+                         r"dollar|\becb\b|bank of (japan|england)|central banks?|china'?s? (economy|exports|stimulus)|tariffs?|trade (war|deal)|"
+                         r"emerging markets|latin america|bitcoin|"
+                         r"reserva federal|tasas? de inter[eé]s|inflaci[oó]n|petr[oó]leo|crudo|d[oó]lar|bolsas?|wall street|bancos? centrales?|"
+                         r"mercados (globales|emergentes)|aranceles?|recesi[oó]n|\bpib\b", re.I)
+GLOBAL_JUNK = re.compile(r"stocks? to (buy|watch|own)|should you (buy|sell)|buy now|top \d+ (stocks|etfs)|best (stocks|etfs|dividend)|dividend stocks|"
+                         r"millionaire|retire(ment|e)?\b|social security|motley|penny stocks?|price prediction|is it time to|here'?s why|what to know|"
+                         r"could soar|undervalued|\d+ reasons|my (portfolio|favorite)|i'?m buying|analyst (says|sees)|price target", re.I)
+
+
 def is_global_relevant(title: str) -> bool:
-    return bool(GLOBAL_OK.search(title)) and not GLOBAL_NOISE.search(title) and not TONE.search(title)
+    return (bool(GLOBAL_OK.search(title)) and bool(GLOBAL_CORE.search(title)) and not GLOBAL_NOISE.search(title)
+            and not GLOBAL_JUNK.search(title) and not TONE.search(title))
 
 
 def categorize(text: str) -> str:
@@ -188,7 +203,8 @@ def categorize(text: str) -> str:
 def parse_feed(content: bytes, default_source: str | None, lang: str, require_relevance: bool, scope: str = "ve") -> list[dict]:
     feed = feedparser.parse(content)
     out = []
-    cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=10)
+    # solo lo reciente: 3 días (2 en mercados globales). Antes 10 días: cada corrida re-evaluaba y consultaba cientos de notas viejas
+    cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=2 if scope == "global" else 3)
     for e in feed.entries:
         title = clean_text(e.get("title"), 300)
         link = e.get("link")
@@ -198,14 +214,17 @@ def parse_feed(content: bytes, default_source: str | None, lang: str, require_re
         src = e.get("source")
         if not source and src:
             source = src.get("title") if isinstance(src, dict) else getattr(src, "title", None)
-        if not default_source and source and title.endswith(f" - {source}"):
+        google = "news.google.com" in link
+        if source and title.endswith(f" - {source}"):
             title = title[: -len(source) - 3].strip()
+        elif google:  # Google añade « - Medio» al titular: se quita antes de evaluarlo (si no, «Juvencio Molina - Banca y Negocios» pasaba por titular)
+            title = re.sub(r"\s+-\s+[^-]{2,40}$", "", title).strip()
         tp = e.get("published_parsed") or e.get("updated_parsed")
         published = dt.datetime.fromtimestamp(calendar.timegm(tp), dt.timezone.utc) if tp else dt.datetime.now(dt.timezone.utc)
         if published < cutoff:
             continue
         # Google News no trae resumen propio (repite titulares de otras notas): se ignora
-        summary = None if not default_source else clean_summary(clean_text(e.get("summary"), 400), title)
+        summary = None if (not default_source or google) else clean_summary(clean_text(e.get("summary"), 400), title)
         blob = f"{title} {summary or ''}"
         if scope == "global":
             if not is_global_relevant(title):
@@ -217,7 +236,8 @@ def parse_feed(content: bytes, default_source: str | None, lang: str, require_re
         v = evaluate(title, summary, source, ve_outlet=is_ve_outlet(source, require_relevance), aggregator=default_source is None)
         row = {"url": link, "title": title, "source": source or "—", "published_at": published.isoformat(), "summary": summary, "lang": lang}
         if not v["ok"]:
-            REJECTS.append({**row, "reason": v["reason"][:300], "score": v["score"]})
+            if v["score"] >= 2:  # solo los casi-aceptados se guardan para revisión (lo demás es ruido evidente)
+                REJECTS.append({**row, "reason": v["reason"][:300], "score": v["score"]})
             continue
         out.append({**row, "category": "global" if v["scope"] == "global" else nf_category(blob)})
     return out
@@ -352,9 +372,34 @@ def keep_first_seen(items: list[dict]) -> list[dict]:
     return fresh
 
 
+def _too_soon() -> bool:
+    """La corrida frecuente llega cada ~15 min; las noticias bastan cada 30 min en horario de mercado (lun-vie 8 a. m.–7 p. m.
+    de Caracas) y cada hora el resto del tiempo. Menos consultas a Supabase y a Google News. NEWS_FORCE=1 la fuerza."""
+    if os.environ.get("NEWS_FORCE") or os.environ.get("NEWS_DEEP"):
+        return False
+    from .common import select
+    now = dt.datetime.now(dt.timezone.utc)
+    gap = 25 if (now.weekday() < 5 and 12 <= now.hour < 23) else 55
+    try:
+        last = select("ingest_runs", {"select": "started_at", "job": "eq.news", "order": "started_at.desc", "limit": 1})
+    except Exception:  # noqa: BLE001
+        return False
+    if not last:
+        return False
+    t = dt.datetime.fromisoformat(last[0]["started_at"].replace("Z", "+00:00"))
+    return (now - t).total_seconds() < gap * 60
+
+
+def _title_key(t: str) -> str:
+    return re.sub(r"[^a-z0-9áéíóúñ]+", " ", (t or "").lower()).strip()[:90]
+
+
 def run():
+    if _too_soon():
+        return
     with Run("news") as r:
         seen_titles: set[str] = set()
+        seen_keys: set[str] = set()  # mismo titular en varios sitios (comunicados sindicados, granjas que copian): se guarda una vez
         items: list[dict] = []
         health: list[dict] = []
         now = dt.datetime.now(dt.timezone.utc).isoformat()
@@ -366,18 +411,24 @@ def run():
                 content = fetch(f["url"], timeout=30, retries=2).content
                 got = parse_feed(content, None if agg else re.sub(r"\s*\((RSS|búsqueda)\)$", "", f["name"]), f.get("lang", "es"), f.get("filter", True),
                                  f.get("scope", "ve"))  # medios de mercados globales: pestaña aparte
+                if f.get("scope") == "global":  # mercados globales: las 10 más recientes por fuente bastan
+                    got = sorted(got, key=lambda x: x["published_at"], reverse=True)[:10]
                 for it in got:
-                    # títulos repetidos en varios medios se guardan todos: la web los agrupa y ofrece cada enlace
-                    if it["url"] not in seen_titles:
+                    # el mismo titular en varios medios: se guarda solo la primera vez que aparece (antes se guardaban todos)
+                    k = _title_key(it["title"])
+                    if it["url"] not in seen_titles and k not in seen_keys:
                         seen_titles.add(it["url"])
+                        seen_keys.add(k)
                         items.append(it)
                 st.update(last_ok=now, last_items=len(got))
             except Exception as e:  # noqa: BLE001
                 got = google_fallback(f)
                 if got is not None:
                     for it in got:
-                        if it["url"] not in seen_titles:
+                        k = _title_key(it["title"])
+                        if it["url"] not in seen_titles and k not in seen_keys:
                             seen_titles.add(it["url"])
+                            seen_keys.add(k)
                             items.append(it)
                     st.update(last_ok=now, last_items=len(got), last_error="RSS propio bloqueado; vía Google News")
                 else:
