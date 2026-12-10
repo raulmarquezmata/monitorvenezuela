@@ -211,3 +211,15 @@ VE_OUTLETS = ["Banca y Negocios", "Finanzas Digital", "Tal Cual", "El Estímulo"
               "Efecto Cocuyo", "El Nacional", "Noticias Venevision", "El Universal", "Últimas Noticias", "Globovisión", "Descifrado",
               "Petroguía", "El Pitazo", "Runrunes", "2001", "Crónica Uno", "Prodavinci", "El Periodiquito", "Diario La Calle", "Unión Radio",
               "La Patilla", "Panorama", "El Carabobeño", "Notitarde", "Caracas Chronicles", "Aporrea", "VTV", "Radio America"]
+
+
+def company_ok(title: str, source: str | None) -> bool:
+    """Noticia de un emisor de la BVC: el nombre de la empresa no basta («Banco Provincial» también es un banco argentino
+    con equipo de básquet). Entra si el medio es venezolano o conocido, o si el titular nombra a Venezuela."""
+    q = quality()
+    if _in(source or "", q.get("bloqueadas", [])) or SPORTS.search(title or ""):
+        return False
+    # (RELEVANT y VE_SPECIFIC no sirven aquí: incluyen los nombres de los propios emisores)
+    if re.search(r"venezuel|venezolan|caracas|bol[ií]var(es)?\b|\bbcv\b|\bbvc\b|sudeban|sunaval", title or "", re.I):
+        return True
+    return _in(source or "", VE_OUTLETS) or _in(source or "", q.get("nivel1", [])) or _in(source or "", q.get("conocidas", []))
