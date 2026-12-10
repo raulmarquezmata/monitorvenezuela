@@ -108,6 +108,7 @@ def assembly_from(text: str, published: dt.date | None) -> tuple[dt.date, str] |
 # ---------------------------------------------------------------- noticias
 def company_news(comp: dict[str, dict], rxs: dict[str, re.Pattern]) -> list[dict]:
     from .news import parse_feed
+    from .news_filter import company_ok
     items = []
     for sym, c in comp.items():
         q = " OR ".join(f'"{a}"' for a in c["alias"][:3])
@@ -121,6 +122,8 @@ def company_news(comp: dict[str, dict], rxs: dict[str, re.Pattern]) -> list[dict
             syms = find_symbols(it["title"], comp, rxs)
             if sym not in syms:
                 continue  # Google a veces trae notas que solo mencionan la empresa en el cuerpo
+            if not company_ok(it["title"], it.get("source")):
+                continue  # homónimos de otros países (Banco Provincial de Argentina, etc.)
             it["symbols"] = syms
             it["category"] = "mercados" if it.get("category") in (None, "economia", "politica") else it["category"]
             items.append(it)
