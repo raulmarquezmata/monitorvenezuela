@@ -274,6 +274,10 @@ def cleanup(days: int = 45) -> int:
     own = {re.sub(r"\s*\((RSS|búsqueda|economía)\)$", "", f["name"]) for f in feeds if f.get("kind") != "agregador"}
     cols = "url,title,summary,source,symbols,category,published_at,lang"
     bad = [x["url"] for x in select("news", {"select": cols, "published_at": f"gte.{since}"})
+            from .news_filter import company_ok
+            if not company_ok(x["title"], x.get("source")):  # homónimo de otro país etiquetado con un símbolo
+                bad.append(x["url"])
+                moved.append({k: x.get(k) for k in ("url", "title", "source", "published_at", "summary", "lang")} | {"reason": "emisor: medio desconocido sin mención a Venezuela", "score": 0})
            if x.get("category") == "global" and not is_global_relevant(x["title"])]
     # filtro v2 también sobre lo ya guardado: lo que no pasa se mueve a news_rejects (se puede recuperar) y lo que es
     # de mercados internacionales pasa a su pestaña
