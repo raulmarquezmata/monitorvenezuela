@@ -36,13 +36,17 @@ export function localizeNews<T extends News>(n: T, lang: "es" | "en"): T {
 }
 
 /** Lee todas las filas paginando (PostgREST devuelve máx. 1000 por consulta). */
-async function all<T>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>): Promise<T[]> {
+async function all<T>(build: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>, strict = false): Promise<T[]> {
   if (!sb) return [];
   const out: T[] = [];
   const page = 1000;
   for (let from = 0; ; from += page) {
-    const { data, error } = await build(from, from + page - 1);
-    if (error) { console.error(error); break; }
+    // cada página se reintenta 2 veces; si aún falla, en modo estricto se lanza el error (antes se devolvía lo leído
+    // hasta ahí y la caché de 24 h guardaba una historia cortada: el dólar oficial quedó fijo en 36,20 todo un año)
+    let res = await build(from, from + page - 1);
+    for (let k = 0; res.error && k < 2; k++) { await new Promise((r) => setTimeout(r, 400 * (k + 1))); res = await build(from, from + page - 1); }
+    const { data, error } = res;
+    if (error) { console.error(error); if (strict) throw new Error(`consulta incompleta (página ${from / page + 1})`); break; }
     out.push(...(data ?? []));
     if (!data || data.length < page) break;
   }
@@ -60,12 +64,12 @@ async function latest_(category?: string, withPlan = false): Promise<Latest[]> {
   return ((data as unknown) as Latest[]) ?? [];
 }
 
-async function historyRange_(codes: string[], since: string, until?: string): Promise<Record<string, Point[]>> {
+async function historyRange_(codes: string[], since: string, until?: string, strict = true): Promise<Record<string, Point[]>> {
   const rows = await all<{ series_code: string; date: string; value: number }>((a, b) => {
     let q = sb!.from("observations").select("series_code,date,value").in("series_code", codes).gte("date", since);
     if (until) q = q.lt("date", until);
     return q.order("series_code").order("date").range(a, b);
-  });
+  }, strict);
   const out: Record<string, Point[]> = Object.fromEntries(codes.map((c) => [c, []]));
   for (const r of rows) out[r.series_code]?.push([r.date, r.value]);
   return out;
@@ -91,8 +95,10 @@ async function history_(codes: string[], sinceYears = 12): Promise<Record<string
   const cut = weekCut();
   const uniq = Array.from(new Set(codes)).sort();
   const [longs, tail] = await Promise.all([
-    Promise.all(uniq.map(async (c) => [c, (await histLong(c, cut)).filter((p) => p[0] >= since)] as const)),
-    histTail(uniq, since > cut ? since : cut),
+    // si la consulta falla, no se guarda en caché (se lanza) y esta vez se lee directo, sin caché
+    Promise.all(uniq.map(async (c) => [c, (await histLong(c, cut).catch(async () => (await historyRange_([c], "1900-01-01", cut, false))[c] ?? []))
+      .filter((p) => p[0] >= since)] as const)),
+    histTail(uniq, since > cut ? since : cut).catch(() => historyRange_(uniq, since > cut ? since : cut, undefined, false)),
   ]);
   const out: Record<string, Point[]> = Object.fromEntries(codes.map((c) => [c, []]));
   for (const [c, pts] of longs) out[c]?.push(...pts);
@@ -123,13 +129,13 @@ async function bvcLatest_(market: "RV" | "RF" = "RV"): Promise<Quote[]> {
   return data as Quote[];
 }
 
-async function bvcQuotes_(symbol: string, until?: string, since?: string): Promise<Quote[]> {
+async function bvcQuotes_(symbol: string, until?: string, since?: string, strict = true): Promise<Quote[]> {
   return all<Quote>((a, b) => {
     let q = sb!.from("bvc_quotes").select("*").eq("symbol", symbol);
     if (until) q = q.lt("date", until);
     if (since) q = q.gte("date", since);
     return q.order("date").range(a, b);
-  });
+  }, strict);
 }
 const quotesLong = unstable_cache(bvcQuotes_, ["data", "quotesLong"], { revalidate: 86400, tags: ["hist"] });
 const quotesTail = unstable_cache(bvcQuotes_, ["data", "quotesTail"], { revalidate: 120, tags: ["datos"] });
@@ -139,7 +145,8 @@ const symbolMeta = unstable_cache(async (symbol: string) => (await sb!.from("bvc
 async function bvcSymbol_(symbol: string) {
   if (!sb) return { meta: null, quotes: [] as Quote[] };
   const cut = weekCut();
-  const [meta, old, recent] = await Promise.all([symbolMeta(symbol), quotesLong(symbol, cut), quotesTail(symbol, undefined, cut)]);
+  const [meta, old, recent] = await Promise.all([symbolMeta(symbol), quotesLong(symbol, cut).catch(() => bvcQuotes_(symbol, cut, undefined, false)),
+    quotesTail(symbol, undefined, cut).catch(() => bvcQuotes_(symbol, undefined, cut, false))]);
   return { meta, quotes: [...old, ...recent] };
 }
 
