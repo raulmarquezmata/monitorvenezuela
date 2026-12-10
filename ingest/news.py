@@ -280,6 +280,10 @@ def cleanup(days: int = 45) -> int:
     moved, to_global = [], []
     for x in select("news", {"select": cols, "published_at": f"gte.{since}", "category": "neq.global"}):
         if x.get("symbols"):
+            from .news_filter import company_ok
+            if not company_ok(x["title"], x.get("source")):  # homónimo de otro país etiquetado con un símbolo
+                bad.append(x["url"])
+                moved.append({k: x.get(k) for k in ("url", "title", "source", "published_at", "summary", "lang")} | {"reason": "emisor: medio desconocido sin mención a Venezuela", "score": 0})
             continue
         v = evaluate(x["title"], clean_summary(x.get("summary"), x["title"]), x.get("source"),
                      ve_outlet=is_ve_outlet(x.get("source"), x.get("source") not in ve), aggregator=x.get("source") not in own)

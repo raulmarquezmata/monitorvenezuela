@@ -16,15 +16,30 @@
         "fecha": "2026-11-20",
         "factor": 0.2967,
         "nota": "dividendo en acciones (310,76 millones de acciones nuevas; BVC: precio teórico Bs 10.750 → 3.189,53)"
+      },
+      {
+        "fecha": "2026-12-08",
+        "factor": 0.4883,
+        "nota": "suscripción en efectivo (466,14 millones de acciones nuevas a Bs 10; precio teórico calculado Bs 3.069 → 1.498,60)"
       }
     ]
   },
   "ignorar": {},
   "acciones": {
     "BPV": {
-      "desde": "2026-11-20",
-      "acciones": 441860000,
-      "nota": "131,1 millones + 310,76 millones del dividendo en acciones (BVC, 20-nov-2026)"
+      "desde": "2026-12-08",
+      "acciones": 908000000,
+      "nota": "131,1 millones + 776,9 millones nuevas: 310,76 del dividendo en acciones (20-nov-2026) y 466,14 de la suscripción en efectivo (8 al 10-dic, registro 14-dic). Capital Bs 9.080 millones / Bs 10 (comunicado del 12-nov-2026)"
+    },
+    "MVZ.A": {
+      "desde": "2026-12-10",
+      "acciones": 80564294,
+      "nota": "75.825.218 + hasta 4.739.076 nuevas de la oferta pública de acciones (Bs 10.500 c/u, por rondas; aviso del 9-dic-2026). Se corrige si no se coloca todo"
+    },
+    "MVZ.B": {
+      "desde": "2026-12-10",
+      "acciones": 58266531,
+      "nota": "54.839.088 + hasta 3.427.443 nuevas de la oferta pública de acciones (Bs 9.500 c/u, por rondas; aviso del 9-dic-2026). Se corrige si no se coloca todo"
     }
   },
   "capital_total": {
