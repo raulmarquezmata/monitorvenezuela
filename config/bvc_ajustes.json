@@ -1,6 +1,18 @@
 {
   "_ayuda": "Ajustes de capital (splits y reverse splits) de las acciones de la BVC. La web y los informes PDF los detectan solos: un salto de precio de 4 veces o más que el mercado no explica. Aquí puedes fijar uno a mano o descartar uno detectado por error. 'ajustes': por símbolo, la fecha del primer precio ya ajustado y el factor (reverse split 100:1 → 100; split 1:10 → 0.1). 'ignorar': por símbolo, fechas que NO son ajustes de capital. 'acciones': por símbolo, acciones en circulación vigentes cuando la BVC tarda en actualizarlas (se usan para la capitalización). 'capital_total': por símbolo, el capital total de la empresa cuando solo cotiza una parte (p. ej. CANTV: cotiza la clase D, el resto es del Estado y de los trabajadores); se muestra junto a lo que publica la BVC y la capitalización usa este total.",
   "ajustes": {
+    "BNC": [
+      {
+        "fecha": "2026-07-02",
+        "factor": 0.333333,
+        "nota": "dividendo en acciones (515,84 millones de acciones nuevas, 2 por cada 1; BVC: precio teórico Bs 1.599 → 533,00)"
+      },
+      {
+        "fecha": "2026-08-20",
+        "factor": 0.3,
+        "nota": "dividendo en acciones y aportes por capitalizar (1.805,44 millones de acciones nuevas, 2,333 por cada 1; BVC: precio teórico Bs 683 → 204,90)"
+      }
+    ],
     "BPV": [
       {
         "fecha": "2026-08-07",
