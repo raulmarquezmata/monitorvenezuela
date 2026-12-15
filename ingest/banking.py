@@ -7,6 +7,7 @@ anterior y el mismo mes del año previo. Cada corrida suma meses nuevos: la seri
 from __future__ import annotations
 
 import datetime as dt
+import pathlib
 import re
 
 from bs4 import BeautifulSoup
@@ -70,8 +71,35 @@ def parse(html: str) -> tuple[list[str], list[dict]]:
     return [], []
 
 
+MANUAL = pathlib.Path(__file__).resolve().parent.parent / "data" / "bancos" / "balances_publicacion.csv"
+
+
+def manual_balances() -> list[dict]:
+    """Balances de publicación leídos a mano de la prensa (El Universal, Banca y Negocios, La Nación…) para los meses
+    que Finanzas Digital aún no tiene en sus tablas. Montos en bolívares → millones, como el resto de bank_ranking.
+    Cuando Finanzas Digital publica ese mes, sus cifras (que llegan después en esta misma corrida) los reemplazan."""
+    import csv
+    if not MANUAL.exists():
+        return []
+    out = []
+    with MANUAL.open(encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            for metric in ("creditos", "captaciones", "patrimonio", "resultados"):
+                v = (row.get(metric) or "").strip()
+                if v:
+                    out.append({"period": row["periodo"].strip(), "bank": row["banco"].strip(), "metric": metric,
+                                "value": float(v) / 1e6, "share": None})
+    return out
+
+
 def run():
     with Run("banking") as r:
+        try:
+            man = manual_balances()
+            if man:
+                r.rows += upsert("bank_ranking", man, "period,bank,metric")
+        except Exception as e:  # noqa: BLE001
+            r.note(f"balances manuales: {str(e)[:120]}")
         for metric, code in METRICS.items():
             try:
                 periods, rows = parse(fetch(BASE.format(metric=metric), timeout=60).text)

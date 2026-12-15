@@ -393,9 +393,13 @@ async function bonds_(): Promise<{ list: Bond[]; prices: Record<string, Point[]>
 export type BankRow = { period: string; bank: string; metric: string; value: number; share: number | null };
 async function bankRanking_(): Promise<BankRow[]> {
   if (!sb) return [];
-  const { data: last } = await sb.from("bank_ranking").select("period").in("metric", ["creditos", "captaciones"]).order("period", { ascending: false }).limit(1);
-  if (!last?.length) return [];
-  const { data } = await sb.from("bank_ranking").select("*").eq("period", last[0].period).in("metric", ["creditos", "captaciones"]).order("value", { ascending: false });
+  // último mes completo (≥ 20 bancos): un mes con balances cargados a mano banco por banco no sirve para el ranking ni el % del sistema
+  const { data: recent } = await sb.from("bank_ranking").select("period").eq("metric", "creditos").order("period", { ascending: false }).limit(120);
+  if (!recent?.length) return [];
+  const cnt = new Map<string, number>();
+  for (const r of recent as { period: string }[]) cnt.set(r.period, (cnt.get(r.period) ?? 0) + 1);
+  const period = Array.from(cnt.entries()).find(([, n]) => n >= 20)?.[0] ?? (recent[0] as { period: string }).period;
+  const { data } = await sb.from("bank_ranking").select("*").eq("period", period).in("metric", ["creditos", "captaciones"]).order("value", { ascending: false });
   return (data as BankRow[]) ?? [];
 }
 

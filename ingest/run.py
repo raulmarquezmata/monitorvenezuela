@@ -31,7 +31,7 @@ GROUPS = {
     "daily": ["catalog", "fx", "bvc_full", "reportes", "emisores", "comprimir", "informes", "bcv_stats", "inflation", "press", "banking", "opec", "sunaval", "oil", "embi", "trade_mensual", "ipc", "agro_usda",
               "ofac", "events", "alerts_daily", "vigilante", "uso"],
     "weekly": ["catalog", "fx_hist", "trade", "agro", "agro_usda", "commodities", "sudeban"],
-    "files": ["catalog", "opec_local", "manual", "alerts", "bonds", "events", "bancos_muestra", "sunaval", "emisores", "comprimir", "informes", "alerts"],
+    "files": ["catalog", "opec_local", "manual", "alerts", "bonds", "events", "bancos_muestra", "banking", "sunaval", "emisores", "comprimir", "informes", "alerts"],
     "acciones": ["reportes", "emisores"],  # manual: informes PDF por acción + noticias y asambleas
 }
 
