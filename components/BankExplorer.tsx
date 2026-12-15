@@ -115,6 +115,14 @@ export default function BankExplorer({ rows: sampleRows, system: system0 = [], f
         <p className="muted" style={{ marginTop: 8, fontSize: 13 }}>{es ? `La muestra llega a ${mName(lastS + "-01")}; el sistema ya tiene ${mName(lastSys + "-01")}. Se actualiza al subir data/bancos/Bancos.xlsx.`
           : `The sample runs to ${mName(lastS + "-01")}; the system already has ${mName(lastSys + "-01")}.`}</p>
       )}
+      {universe === "system" && per && (() => {
+        // mes a medio publicar (balances leídos de la prensa banco por banco): el total y el % del sistema aún no son comparables
+        const n = (p: string) => banks.filter((b) => data[b]?.[p] != null).length;
+        const now = n(per), before = n(shift(per, -1));
+        return now < before * 0.9 ? <p className="muted" style={{ marginTop: 8, fontSize: 13 }}>{es
+          ? `Mes parcial: ${now} de ${before} bancos han publicado su balance de ${mName(per)}. El total y el % del sistema se completan cuando publiquen todos; la variación de cada banco sí es comparable.`
+          : `Partial month: ${now} of ${before} banks have published their ${mName(per)} balance sheet. The total and system share are complete once all publish; each bank's change is comparable.`}</p> : null;
+      })()}
       <div className="form" style={{ marginTop: 12 }}>
         <label>{es ? "Indicador" : "Indicator"}<select value={ind} onChange={(e) => setInd(e.target.value)}>{inds.map((x) => <option key={x.k} value={x.k}>{x[lang]}</option>)}</select></label>
         {!isRatio && <label>{es ? "Moneda" : "Currency"}<select value={cur} onChange={(e) => setCur(e.target.value as never)}><option value="usd">US$</option><option value="bs">Bs</option></select></label>}
