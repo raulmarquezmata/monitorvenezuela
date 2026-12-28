@@ -18,7 +18,7 @@ async function existing(u: string | null): Promise<string | null> {
 }
 
 // se regenera cada 2 minutos; los botones (moneda, renta fija) ya no recargan la página
-export const revalidate = 120;
+export const revalidate = 900;
 
 export default async function BVC({ params }: { params: { lang: Lang } }) {
   const { lang } = params;
