@@ -12,7 +12,7 @@ import { change, PERIOD_LABEL, type Period, type Point } from "@/lib/stats";
 
 // se arma en cada visita (con los datos de la caché): guardar ~60 fichas con años de cotizaciones como páginas
 // estáticas gastaba buena parte de las escrituras ISR del plan gratuito de Vercel
-export const dynamic = "force-dynamic";
+export const revalidate = 1800; // ISR: antes se rearmaba en cada visita (CPU de Vercel)
 
 type Empresa = { nombre?: string; es?: string; en?: string; alias?: string[] };
 const EMP = (empresas as { empresas: Record<string, Empresa> }).empresas;
