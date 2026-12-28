@@ -1,0 +1,9 @@
+# Netlify (la web se mudó aquí el 28-dic-2026 por la pausa del plan gratuito de Vercel).
+# Solo se publica cuando cambia el código; los commits diarios de datos de los robots no gastan cuota.
+[build]
+  command = "npm run build"
+  publish = ".next"
+  ignore = "[ \"$CACHED_COMMIT_REF\" = \"$COMMIT_REF\" ] && exit 1; git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- app components lib public content config/agenda.json config/bvc_ajustes.json config/bvc_empresas.json package.json package-lock.json next.config.mjs tsconfig.json netlify.toml"
+
+[build.environment]
+  NODE_VERSION = "22"
