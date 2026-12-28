@@ -14,7 +14,7 @@ import { cumulative, valueAt } from "@/lib/stats";
 import type { Range } from "@/components/Range";
 import { CATEGORIES, LANGS, t, type Category, type Lang } from "@/lib/i18n";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export function generateStaticParams() {
   return LANGS.flatMap((lang) => CATEGORIES.map((cat) => ({ lang, cat })));
