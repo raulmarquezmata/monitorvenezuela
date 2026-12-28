@@ -29,7 +29,7 @@ const fxForCurrency = unstable_cache(async () => {
   return { bcv: thin((h.usd_bcv ?? []) as Pt[]), par: thin((h.usd_paralelo ?? []) as Pt[]) };
 }, ["fx-currency-v1"], { revalidate: 300, tags: ["datos"] });
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 export function generateStaticParams() {
   return LANGS.map((lang) => ({ lang }));
