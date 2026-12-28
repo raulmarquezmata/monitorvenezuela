@@ -7,5 +7,5 @@ export const dynamic = "force-dynamic";
  *  ya no generan una consulta a Supabase cada una. */
 export async function GET() {
   const finished = await lastRun();
-  return Response.json({ finished_at: finished }, { headers: { "cache-control": "public, s-maxage=60, stale-while-revalidate=120" } });
+  return Response.json({ finished_at: finished }, { headers: { "cache-control": "public, s-maxage=300, stale-while-revalidate=600" } });
 }
