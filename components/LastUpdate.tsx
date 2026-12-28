@@ -20,7 +20,7 @@ export default function LastUpdate({ initial, lang, label, vet }: { initial: str
       } catch { /* sin conexión: se reintenta en la próxima vuelta */ }
     };
     tick();
-    const id = setInterval(tick, 180_000);
+    const id = setInterval(tick, 600_000);
     document.addEventListener("visibilitychange", tick);
     return () => { alive = false; clearInterval(id); document.removeEventListener("visibilitychange", tick); };
   }, [at, router]);
