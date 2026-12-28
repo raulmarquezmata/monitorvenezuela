@@ -7,7 +7,7 @@ import { dl } from "@/lib/dl";
 import type { Lang } from "@/lib/i18n";
 
 // página liviana para compartir un informe con clientes: se arma al pedirla (no ocupa escrituras ISR)
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 const TOPICS: Record<string, { es: string; en: string }> = {
   petroleo: { es: "Petróleo y gas", en: "Oil & gas" }, electricidad: { es: "Electricidad", en: "Electricity" }, mineria: { es: "Minería", en: "Mining" },
