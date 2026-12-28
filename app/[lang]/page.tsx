@@ -13,7 +13,7 @@ import { change } from "@/lib/stats";
 import { t, type Lang } from "@/lib/i18n";
 import { balanced, groupNews } from "@/lib/newsgroup";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 const KPIS = ["usd_bcv", "usd_paralelo", "brecha_cambiaria", "inflacion_mensual", "merey", "embi_venezuela"];
 const INTL = ["sp500", "nasdaq", "vix", "oro_diario", "bitcoin", "ust_10a"];
