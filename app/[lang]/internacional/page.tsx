@@ -9,7 +9,7 @@ import { dateTime, num } from "@/lib/format";
 import { valueAt, type Point } from "@/lib/stats";
 import { t, type Lang } from "@/lib/i18n";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 
 const TOP = ["sp500", "nasdaq", "dow_jones", "vix", "dxy", "oro_diario", "bitcoin", "ust_10a"];
 const RATES = ["ust_2a", "ust_5a", "ust_10a", "ust_20a", "ust_30a"];
