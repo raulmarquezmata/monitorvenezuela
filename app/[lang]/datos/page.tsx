@@ -3,7 +3,7 @@ import { configured, downloadStats, freshness, latestWithPlan, newsSources, stat
 import { date, dateTime, num } from "@/lib/format";
 import { CATEGORIES, t, type Lang } from "@/lib/i18n";
 
-export const revalidate = 300;
+export const revalidate = 1800;
 const REPO = process.env.NEXT_PUBLIC_REPO_URL ?? "https://github.com/raulmarquezmata/monitorvenezuela";
 const DOT: Record<string, string> = { ok: "var(--up)", fresh: "var(--up)", partial: "var(--warn)", stale: "var(--warn)", error: "var(--down)", empty: "var(--text-3)" };
 const FREQ: Record<string, { es: string; en: string }> = {
