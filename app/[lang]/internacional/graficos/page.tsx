@@ -4,7 +4,7 @@ import { configured, history, latest } from "@/lib/data";
 import type { Lang } from "@/lib/i18n";
 
 // página pesada (historia diaria completa): se arma al pedirla y reutiliza la misma caché de datos que Internacional
-export const dynamic = "force-dynamic";
+export const revalidate = 1800;
 
 const GROUPS: { es: string; en: string; codes: string[] }[] = [
   { es: "Bolsas de EE.UU.", en: "US equities", codes: ["sp500", "nasdaq", "dow_jones", "vix"] },
